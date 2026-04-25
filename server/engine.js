@@ -112,6 +112,8 @@ async function allocateResources(db, incidentId, extractedData, hasImage = false
     "UPDATE Incidents SET priority_score = ?, priority_breakdown = ?, assigned_resource_ids = ?, status = ? WHERE id = ?",
     [priorityScore, JSON.stringify(finalBreakdown), JSON.stringify(assignedResourceIds), assignedResourceIds.length > 0 ? 'Assigned' : 'Pending', incidentId]
   );
+
+  return assignedResourceIds;
 }
 
 module.exports = { allocateResources };

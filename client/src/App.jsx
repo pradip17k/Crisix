@@ -11,6 +11,7 @@ import ResourceAllocation from './components/ResourceAllocation';
 import EmergencyFeed from './components/EmergencyFeed';
 import InsightsWeather from './components/InsightsWeather';
 import MapView from './components/MapView';
+import DispatchPanel from './components/DispatchPanel';
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -62,6 +63,7 @@ function App() {
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [flowStep, setFlowStep] = useState(0); 
   const [globalFlash, setGlobalFlash] = useState(false);
+  const [dispatchLogs, setDispatchLogs] = useState({});
 
   const playAlertSound = (isCritical) => {
     try {
@@ -116,9 +118,14 @@ function App() {
         setResources(updatedResources);
       });
 
+      socket.on('dispatch_update', (data) => {
+        setDispatchLogs(prev => ({ ...prev, [data.incident_id]: data.logs }));
+      });
+
       return () => {
         socket.off('incident_update');
         socket.off('resources_update');
+        socket.off('dispatch_update');
       };
     }
   }, [isLoggedIn]);
@@ -302,9 +309,14 @@ function App() {
                 />
               </div>
               
-              {/* Resource Allocation moved to side of map to keep map large */}
-              <div className="col-span-3 h-full">
-                 <ResourceAllocation resources={resources} />
+              {/* Resource Allocation + Dispatch Panel stacked on the right */}
+              <div className="col-span-3 h-full flex flex-col gap-3 overflow-hidden">
+                <div className="shrink-0">
+                  <ResourceAllocation resources={resources} />
+                </div>
+                <div className="flex-1 min-h-0">
+                  <DispatchPanel selectedIncident={selectedIncident} socket={socket} />
+                </div>
               </div>
             </div>
 

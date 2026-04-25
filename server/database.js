@@ -57,6 +57,34 @@ async function initDB() {
       timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
       user_id INTEGER
     );
+
+    CREATE TABLE IF NOT EXISTS DispatchContacts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      agency TEXT NOT NULL,
+      phone TEXT,
+      email TEXT,
+      channels TEXT DEFAULT 'sms',
+      disaster_types TEXT DEFAULT '*',
+      min_severity TEXT DEFAULT 'Low',
+      active INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS DispatchLog (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      incident_id INTEGER,
+      contact_id INTEGER,
+      contact_name TEXT,
+      agency TEXT,
+      channel TEXT,
+      recipient TEXT,
+      status TEXT DEFAULT 'pending',
+      message_id TEXT,
+      error TEXT,
+      simulated INTEGER DEFAULT 0,
+      dispatched_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   console.log("Seeding massive resource fleet across Bengaluru...");
@@ -99,6 +127,37 @@ async function initDB() {
     await insertStmt.run(r.type, r.lat, r.lng, r.cap);
   }
   await insertStmt.finalize();
+
+  // Seed emergency dispatch contacts for Bengaluru
+  console.log("Seeding emergency dispatch contacts...");
+  
+  const seedContacts = [
+    // Police
+    { name: 'Bengaluru City Police Control Room',   agency: 'Police',     phone: '+919480073100', email: 'control@blrpolice.gov.in',       channels: 'sms,email', types: '*',              min: 'Moderate' },
+    { name: 'Koramangala Police Station',            agency: 'Police',     phone: '+919480073142', email: 'koramangala@blrpolice.gov.in',   channels: 'sms',       types: 'Fire,Road Accident,Building Collapse,Earthquake', min: 'Low' },
+    { name: 'Indiranagar Police Station',            agency: 'Police',     phone: '+919480073155', email: 'indiranagar@blrpolice.gov.in',   channels: 'sms',       types: '*',              min: 'Moderate' },
+    // Ambulance / Medical
+    { name: '108 Ambulance Service',                 agency: 'Ambulance',  phone: '+919108108108', email: null,                             channels: 'sms',       types: 'Medical Emergency,Road Accident,Building Collapse,Fire,Earthquake', min: 'Low' },
+    { name: 'Manipal Hospital Emergency',            agency: 'Hospital',   phone: '+918044445555', email: 'emergency@manipalhospital.org',  channels: 'sms,email', types: 'Medical Emergency,Road Accident,Building Collapse,Fire', min: 'Moderate' },
+    { name: 'Victoria Hospital Emergency Ward',      agency: 'Hospital',   phone: '+918026701150', email: 'emergency@victoriahospital.in',  channels: 'email',     types: '*',              min: 'Critical' },
+    // Fire
+    { name: 'Bengaluru Fire & Emergency Services',   agency: 'Fire',       phone: '+918022971500', email: 'hq@blrfire.gov.in',             channels: 'sms,email', types: 'Fire,Industrial Hazard,Building Collapse', min: 'Low' },
+    // NDRF / Disaster
+    { name: 'NDRF 10th Battalion — Bengaluru',       agency: 'NDRF',       phone: '+918025441580', email: 'bn10@ndrf.gov.in',              channels: 'sms,email', types: 'Flood,Landslide,Cyclone,Earthquake,Building Collapse', min: 'Moderate' },
+    // Municipal
+    { name: 'BBMP Disaster Management Cell',         agency: 'Municipal',  phone: '+918022660000', email: 'disaster-mgmt@bbmp.gov.in',     channels: 'email',     types: '*',              min: 'Critical' },
+    // Evacuation
+    { name: 'Karnataka SEOC',                        agency: 'State Govt', phone: '+918022340676', email: 'seoc@karnataka.gov.in',          channels: 'email',     types: 'Cyclone,Earthquake,Flood,Landslide', min: 'Critical' },
+  ];
+
+  const contactStmt = await db.prepare(
+    "INSERT INTO DispatchContacts (name, agency, phone, email, channels, disaster_types, min_severity) VALUES (?, ?, ?, ?, ?, ?, ?)"
+  );
+  for (const c of seedContacts) {
+    await contactStmt.run(c.name, c.agency, c.phone, c.email, c.channels, c.types, c.min);
+  }
+  await contactStmt.finalize();
+  console.log(`Seeded ${seedContacts.length} dispatch contacts.`);
 
   return db;
 }
